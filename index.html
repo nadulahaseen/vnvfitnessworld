@@ -3209,13 +3209,20 @@ Error generating stack: `+r.message+`
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
 
 <style>
-#vnvLoginBtn{position:fixed;top:14px;right:14px;z-index:99999;background:#e11d2e;color:#fff;font-weight:800;padding:10px 20px;border-radius:999px;cursor:pointer;font-family:Arial,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.6);border:1px solid #fff3}
+#vnvLoginBtn{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;white-space:nowrap;flex:none;background:var(--neon,#42d902);color:#000;font-weight:800;font-size:14px;padding:10px 20px;border-radius:999px;cursor:pointer;font-family:Arial,sans-serif;box-shadow:0 5px 0 #1f6e00,0 12px 22px rgba(66,217,2,.35);transition:filter .15s,transform .12s,box-shadow .12s}
+#vnvLoginBtn:hover{filter:brightness(1.1)}
+#vnvLoginBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #1f6e00}
+#vnvLoginBtn.inHeader{position:static;left:auto;bottom:auto}
+@media(max-width:640px){#vnvLoginBtn{font-size:13px;padding:8px 16px}}
 #vnvPanel{display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.88);align-items:center;justify-content:center;font-family:Arial,sans-serif}
 #vnvPanel .box{background:#0d0d0d;color:#fff;width:90%;max-width:380px;padding:24px;border-radius:22px;border:1px solid #e11d2e;text-align:center;box-shadow:0 0 40px #e11d2e55}
 #vnvPanel input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #333;background:#1c1c1c;color:#fff}
 #vnvPanel button{width:100%;padding:12px;margin-top:8px;border-radius:10px;font-weight:800;cursor:pointer}
 #vnvSuccess{display:none;position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.92);align-items:center;justify-content:center;flex-direction:column;color:#fff;font-family:Arial,sans-serif;text-align:center}
-#vnvDumbbell{font-size:90px;animation:vnvShake .35s infinite}
+#vnvDumbbell{width:230px;height:110px;position:relative;animation:vnvShake .4s infinite;filter:drop-shadow(0 18px 14px rgba(0,0,0,.8))}
+#vnvDumbbell .bar{position:absolute;left:35px;right:35px;top:46px;height:18px;border-radius:9px;background:linear-gradient(180deg,#f8fafc,#94a3b8 35%,#334155 70%,#cbd5e1);box-shadow:inset 0 -4px 6px #0008}
+#vnvDumbbell .plate{position:absolute;top:5px;width:26px;height:100px;border-radius:10px;background:linear-gradient(90deg,#450a0a,#dc2626 30%,#fca5a5 50%,#991b1b 75%,#1f2937);box-shadow:inset -6px 0 10px #000a,inset 5px 0 8px #fff5,4px 6px 10px #0009}
+#vnvDumbbell .p1{left:8px}#vnvDumbbell .p2{left:38px;top:16px;height:78px}#vnvDumbbell .p3{right:38px;top:16px;height:78px}#vnvDumbbell .p4{right:8px}
 @keyframes vnvShake{0%{transform:rotate(-14deg) translateY(0)}25%{transform:rotate(14deg) translateY(-14px)}50%{transform:rotate(-14deg) translateY(0)}75%{transform:rotate(14deg) translateY(-14px)}100%{transform:rotate(-14deg) translateY(0)}}
 </style>
 <div id="vnvLoginBtn">Login</div>
@@ -3229,13 +3236,13 @@ Error generating stack: `+r.message+`
 <button id="vnvDoGoogle" style="background:#fff;color:#000;border:0">Continue with Google</button>
 <button id="vnvClose" style="background:none;color:#aaa;border:0;width:auto">Close ✕</button>
 </div></div>
-<div id="vnvSuccess"><div id="vnvDumbbell">🏋️</div><h1>Sign in successfully!</h1><p style="color:#aaa">Welcome to VNV FITNESS WORLD 🔥</p></div>
+<div id="vnvSuccess"><div id="vnvDumbbell"><div class="bar"></div><div class="plate p1"></div><div class="plate p2"></div><div class="plate p3"></div><div class="plate p4"></div></div><h1>Sign in successfully!</h1><p style="color:#aaa">Welcome to VNV FITNESS WORLD 🔥</p></div>
 <script>
 (function(){var b=document.getElementById('vnvLoginBtn'),p=document.getElementById('vnvPanel');
 b.onclick=function(){if(window.__vnvUser){if(window.__vnvSignOut)window.__vnvSignOut();}else p.style.display='flex';};
 document.getElementById('vnvClose').onclick=function(){p.style.display='none';};
 p.onclick=function(e){if(e.target===p)p.style.display='none';};
-window.__vnvShowSuccess=function(){p.style.display='none';var s=document.getElementById('vnvSuccess');s.style.display='flex';setTimeout(function(){s.style.display='none';},5000);};
+window.__vnvShowSuccess=function(){p.style.display='none';var s=document.getElementById('vnvSuccess');s.style.display='flex';setTimeout(function(){s.style.display='none';},2000);};
 })();
 </script>
 <script type="module">
@@ -3246,12 +3253,18 @@ const auth=getAuth(initializeApp(firebaseConfig));
 const msg=document.getElementById('vnvMsg'),btn=document.getElementById('vnvLoginBtn');
 window.__vnvSignOut=()=>signOut(auth);
 let first=true;
-onAuthStateChanged(auth,u=>{window.__vnvUser=u;btn.textContent=u?('Hi, '+(u.displayName||u.email.split('@')[0])+' • Logout'):'Login';});
+onAuthStateChanged(auth,u=>{window.__vnvUser=u;btn.textContent=u?'Logout':'Login';});
 const cred=()=>[document.getElementById('vnvEmail').value.trim(),document.getElementById('vnvPass').value];
 async function run(fn){try{msg.textContent='';await fn();window.__vnvShowSuccess();}catch(e){msg.textContent=e.message.replace('Firebase: ','');}}
 document.getElementById('vnvDoLogin').onclick=()=>run(()=>signInWithEmailAndPassword(auth,...cred()));
 document.getElementById('vnvDoSignup').onclick=()=>run(()=>createUserWithEmailAndPassword(auth,...cred()));
 document.getElementById('vnvDoGoogle').onclick=()=>run(()=>signInWithPopup(auth,new GoogleAuthProvider()));
 </script>
-</body>
+<script>
+(function(){var tries=0;var t=setInterval(function(){tries++;var btn=document.getElementById('vnvLoginBtn');if(!btn)return;
+var join=[].slice.call(document.querySelectorAll('button')).filter(function(b){return b.textContent.trim()==='Join Now';})[0];
+if(join&&join.parentNode){join.parentNode.insertBefore(btn,join.nextSibling);btn.classList.add('inHeader');clearInterval(t);}
+else if(tries>40)clearInterval(t);},250);})();
+</script>
+<style>body{padding-bottom:130px!important}@media(max-width:640px){body{padding-bottom:120px!important}}</style></body>
 </html>
