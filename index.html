@@ -3239,6 +3239,12 @@ Error generating stack: `+r.message+`
 <h2 style="margin:4px 0">VNV FITNESS WORLD</h2><p style="color:#aaa;margin:0 0 14px">Member Login</p>
 <input id="vnvEmail" type="email" placeholder="Email" autocomplete="email"><div style="position:relative"><input id="vnvPass" type="password" placeholder="Password" autocomplete="current-password" style="padding-right:64px"><button type="button" id="vnvShowPass" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto!important;margin:0!important;padding:6px 10px!important;background:#262626;color:#fff;border:0;font-size:12px">Show</button></div><div style="text-align:right"><button type="button" id="vnvForgot" style="width:auto!important;background:none;border:0;color:#42d902;margin:2px 0;padding:4px;font-size:13px">Forgot password?</button></div>
 <div id="vnvMsg" style="color:#f87171;font-size:13px;min-height:18px"></div>
+<div id="vnvResetHelp" style="display:none;background:#0d1a05;border:1px solid #42d902;border-radius:12px;padding:12px;margin:6px 0;text-align:left">
+<div style="color:#7cff3a;font-weight:800;font-size:14px;margin-bottom:6px">✅ Reset link sent!</div>
+<div style="color:#d9f7c9;font-size:13px;line-height:1.6">1. Open your <b>Gmail</b> inbox<br>2. Open the email from <b>VNV Fitness World</b> (check <b>Spam / Promotions</b> if not in Inbox)<br>3. Tap <b>Reset password</b> in that email<br>4. Type your new password and save<br>5. Come back here and Login</div>
+<a id="vnvOpenGmail" href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener" style="display:block;text-align:center;background:#fff;color:#000;font-weight:800;text-decoration:none;padding:12px;border-radius:10px;margin-top:10px">📧 Open Gmail</a>
+<button type="button" id="vnvResend" style="width:100%;background:transparent;color:#42d902;border:1px solid #42d902;margin-top:8px">Resend reset email</button>
+</div>
 <button id="vnvDoLogin" style="background:#e11d2e;color:#fff;border:0">Login</button>
 <button id="vnvDoSignup" style="background:transparent;color:#e11d2e;border:1px solid #e11d2e">Create Account</button>
 <button id="vnvDoGoogle" style="background:#fff;color:#000;border:0">Continue with Google</button>
@@ -3290,7 +3296,30 @@ $('vnvDoLogin').onclick=()=>valid()&&run(()=>signInWithEmailAndPassword(auth,...
 $('vnvDoSignup').onclick=()=>valid()&&run(async()=>{const r=await createUserWithEmailAndPassword(auth,...cred());await ensureDoc(r.user)});
 $('vnvDoGoogle').onclick=()=>run(async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code=='auth/popup-blocked'||e.code=='auth/popup-closed-by-user')await signInWithRedirect(auth,new GoogleAuthProvider());else throw e}});
 getRedirectResult(auth).catch(showErr);
-$('vnvForgot').onclick=async()=>{const e=cred()[0];if(!e){msg.textContent='Please enter your email address first.';return}try{await sendPasswordResetEmail(auth,e);msg.style.color='#7cff3a';msg.textContent='Password reset email sent. Please check your inbox or spam folder.'}catch(x){showErr(x)}};
+let vnvResetBusy=false,vnvResetTimer=null;
+async function vnvSendReset(){
+ const e=(cred()[0]||'').trim().toLowerCase();
+ const help=$('vnvResetHelp'),resend=$('vnvResend'),forgot=$('vnvForgot');
+ if(!e||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){msg.style.color='#f87171';msg.textContent='Please type your correct email address above first, then tap Forgot password.';const em=$('vnvEmail');if(em)em.focus();return}
+ if(vnvResetBusy)return; vnvResetBusy=true;
+ forgot.disabled=true;forgot.textContent='Sending...';if(resend)resend.disabled=true;
+ msg.style.color='#facc15';msg.textContent='Sending reset link to '+e+' ...';
+ try{
+  auth.languageCode='en';
+  await sendPasswordResetEmail(auth,e,{url:location.origin+location.pathname,handleCodeInApp:false});
+  msg.style.color='#7cff3a';msg.textContent='Password reset email sent to '+e;
+  if(help)help.style.display='block';
+  let sec=60;
+  const tick=()=>{if(resend){resend.textContent=sec>0?('Resend reset email ('+sec+'s)'):'Resend reset email';resend.disabled=sec>0}if(sec--<=0)clearInterval(vnvResetTimer)};
+  clearInterval(vnvResetTimer);tick();vnvResetTimer=setInterval(tick,1000);
+ }catch(x){
+  if(help)help.style.display='none';
+  const map={'auth/invalid-email':'That email address is not correct. Please check it.','auth/user-not-found':'No account found with this email. Please Create Account or Continue with Google.','auth/too-many-requests':'Too many tries. Please wait a few minutes and try again.','auth/network-request-failed':'No internet connection. Please check your connection and try again.','auth/unauthorized-continue-uri':'Reset link domain is not allowed in Firebase. Add this website domain in Firebase Authentication > Settings > Authorized domains.'};
+  msg.style.color='#f87171';msg.textContent=map[x.code]||('Could not send reset email. Please try again. ('+(x.code||x.message)+')');
+ }finally{vnvResetBusy=false;forgot.disabled=false;forgot.textContent='Forgot password?';if(resend&&!vnvResetTimer)resend.disabled=false}
+}
+$('vnvForgot').onclick=vnvSendReset;
+const vnvResendBtn=$('vnvResend');if(vnvResendBtn)vnvResendBtn.onclick=vnvSendReset;
 $('vnvDashLogout').onclick=()=>{$('vnvLogoutConfirm').style.display='flex'};$('vnvLogoutNo').onclick=()=>{$('vnvLogoutConfirm').style.display='none'};$('vnvLogoutConfirm').onclick=e=>{if(e.target.id=='vnvLogoutConfirm')e.target.style.display='none'};$('vnvLogoutYes').onclick=async()=>{$('vnvLogoutConfirm').style.display='none';await signOut(auth);$('vnvDash').style.display='none'};
 let myRef,myData={};
 async function ensureDoc(u){myRef=doc(db,'members',u.uid);const snap=await getDoc(myRef);
